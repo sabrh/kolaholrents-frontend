@@ -6,6 +6,7 @@ import { Search, Download, Eye, ChevronDown, ChevronUp, Printer } from 'lucide-r
 import { useReactToPrint } from 'react-to-print';
 import { motion, AnimatePresence } from 'motion/react';
 import toast from 'react-hot-toast';
+import api from '../api/axiosConfig';
 
 interface BillRecord {
   _id: string;
@@ -28,7 +29,7 @@ export default function HistoryPage() {
   useEffect(() => {
     const fetchRecords = async () => {
       try {
-        const res = await axios.get('/api/bills');
+        const res = await api.get('/api/bills');
         setRecords(res.data);
         setLoading(false);
       } catch (err) {

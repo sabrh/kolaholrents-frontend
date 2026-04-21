@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { Calculator, Save, Download, Plus, Minus, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
+import api from '../api/axiosConfig';
 import { motion } from 'motion/react';
 
 interface Tenant {
@@ -47,7 +48,7 @@ export default function Dashboard() {
   useEffect(() => {
     const fetchTenants = async () => {
       try {
-        const res = await axios.get('/api/tenants');
+        const res = await api.get('/api/tenants');
 
         // Ensure tenants is always an array
         if (Array.isArray(res.data)) {

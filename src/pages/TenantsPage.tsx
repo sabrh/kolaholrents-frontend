@@ -5,6 +5,7 @@ import { Edit2, Save, X, Phone, Users, Calendar, AlertCircle } from 'lucide-reac
 import { motion } from 'motion/react';
 import toast from 'react-hot-toast';
 import { format, differenceInYears } from 'date-fns';
+import api from '../api/axiosConfig';
 
 interface Tenant {
   _id: string;
@@ -27,7 +28,7 @@ export default function TenantsPage() {
 
   const fetchTenants = async () => {
     try {
-      const res = await axios.get('/api/tenants');
+      const res = await api.get('/api/tenants');
       setTenants(res.data);
       setLoading(false);
     } catch (err) {
