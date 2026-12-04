@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { Edit2, Save, X, Phone, Users, Calendar, AlertCircle } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -42,9 +41,11 @@ export default function TenantsPage() {
     if (!user) return;
     try {
       const token = await getToken();
-      await axios.post('/api/tenants/seed', {}, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+     await api.post('/api/tenants/seed', {}, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
       toast.success('Tenants seeded');
       fetchTenants();
     } catch (err) {
@@ -61,26 +62,61 @@ export default function TenantsPage() {
     setEditingId(tenant._id);
     setEditForm(tenant);
   };
+  
+const handleSave = async (id: string) => {
+  if (!user) {
+    toast.error('Please log in to update tenant information.');
+    return;
+  }
 
-  const handleSave = async (id: string) => {
-    if (!user) return;
-    try {
-      const token = await getToken();
-      await axios.put(`/api/tenants/${id}`, {
+  try {
+    const token = await getToken();
+
+    if (!token) {
+      toast.error('Authentication token is missing. Please log in again.');
+      return;
+    }
+
+    const response = await api.put(
+      `/api/tenants/${id}`,
+      {
         ...editForm,
         lastEditedBy: user.email,
-        lastEditedAt: new Date().toISOString()
-      }, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setEditingId(null);
-      toast.success('Tenant updated successfully');
-      fetchTenants();
-    } catch (err) {
-      console.error('Update Error:', err);
-      toast.error('Failed to update tenant');
+        lastEditedAt: new Date().toISOString(),
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    if (!response.data?._id) {
+      console.error('Unexpected update response:', response.data);
+      toast.error('Server did not confirm the tenant update.');
+      return;
     }
-  };
+
+    // Update the frontend immediately with the saved record.
+    setTenants((previousTenants) =>
+      previousTenants.map((tenant) =>
+        tenant._id === id ? response.data : tenant
+      )
+    );
+
+    setEditingId(null);
+    setEditForm({});
+    toast.success('Tenant updated successfully');
+  } catch (err) {
+    console.error('Update Error:', err);
+
+    if (err instanceof Error) {
+      console.error('Error message:', err.message);
+    }
+
+    toast.error('Failed to update tenant');
+  }
+};
 
   const isRentIncreaseDue = (moveInDate: string) => {
     return differenceInYears(new Date(), new Date(moveInDate)) >= 2;
@@ -149,7 +185,12 @@ export default function TenantsPage() {
                       <input
                         type="number"
                         value={editForm.people || 0}
-                        onChange={(e) => setEditForm({ ...editForm, people: parseInt(e.target.value) })}
+                        onChange={(e) =>
+                            setEditForm({
+                              ...editForm,
+                              people: e.target.value === '' ? 0 : Number(e.target.value),
+                            })
+                          }
                         className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                       />
                     </div>
@@ -158,7 +199,12 @@ export default function TenantsPage() {
                       <input
                         type="number"
                         value={editForm.rent || 0}
-                        onChange={(e) => setEditForm({ ...editForm, rent: parseInt(e.target.value) })}
+                        onChange={(e) =>
+                            setEditForm({
+                              ...editForm,
+                              rent: e.target.value === '' ? 0 : Number(e.target.value),
+                            })
+                          }
                         className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                       />
                     </div>
