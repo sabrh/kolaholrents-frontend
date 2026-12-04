@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { Calculator, Save, Download, Plus, Minus, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -111,24 +110,48 @@ export default function Dashboard() {
       createdAt: new Date().toISOString()
     };
   };
+ 
+const handleSave = async () => {
+  if (!user) {
+    toast.error('Please login to save records');
+    return;
+  }
 
-  const handleSave = async () => {
-    if (!user) {
-      toast.error('Please login to save records');
+  try {
+    const token = await getToken();
+
+    if (!token) {
+      toast.error('Authentication token is missing. Please log in again.');
       return;
     }
-    try {
-      const token = await getToken();
-      const data = calculateBills();
-      await axios.post('/api/bills', data, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      toast.success('Monthly record saved successfully');
-    } catch (err) {
-      console.error('Save Error:', err);
-      toast.error('Failed to save record');
+
+    const data = calculateBills();
+
+    const response = await api.post('/api/bills', data, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.data?._id) {
+      console.error('Unexpected save response:', response.data);
+      toast.error('The server did not confirm that the record was saved.');
+      return;
     }
-  };
+
+    toast.success('Monthly record saved successfully');
+
+    // Refresh the page's bill history after saving.
+  } catch (err) {
+  console.error('Save Error:', err);
+
+  if (err instanceof Error) {
+    console.error('Error message:', err.message);
+  }
+
+    toast.error('Failed to save record');
+  }
+};
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
