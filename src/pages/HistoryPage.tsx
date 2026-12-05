@@ -113,6 +113,17 @@ useEffect(() => {
   };
 }, [downloadPending, selectedRecord]);
 
+    const calculateMonthlyBills = (record: BillRecord) => {
+    return record.floorData.reduce((total, floor) => {
+      return (
+        total +
+        (Number(floor.desco) || 0) +
+        (Number(floor.titas) || 0) +
+        (Number(floor.wasa) || 0) +
+        (Number(floor.utility) || 0)
+      );
+    }, 0);
+  };
   const filteredRecords = records.filter(r => 
     r.month.toLowerCase().includes(searchTerm.toLowerCase()) || 
     r.year.toString().includes(searchTerm)
@@ -142,6 +153,7 @@ useEffect(() => {
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Period</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Bill (Excl. Rent)</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Processed By</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date Created</th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
@@ -153,6 +165,12 @@ useEffect(() => {
                   <tr className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">
                       {record.month} {record.year}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-green-700">
+                      {calculateMonthlyBills(record).toLocaleString('en-BD', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })} BDT
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {record.processedBy}
@@ -172,7 +190,7 @@ useEffect(() => {
                   <AnimatePresence>
                     {expandedId === record._id && (
                       <tr>
-                        <td colSpan={4} className="px-6 py-4 bg-gray-50">
+                        <td colSpan={5} className="px-6 py-4 bg-gray-50">
                           <motion.div
                             initial={{ opacity: 0, height: 0 }}
                             animate={{ opacity: 1, height: 'auto' }}
@@ -313,7 +331,8 @@ useEffect(() => {
               </table>
 
               <div className="mt-12 pt-8 border-t border-gray-100 text-center text-sm text-gray-400">
-                <p>Processed by: {selectedRecord.processedBy}</p>
+                // <p>Processed by: {selectedRecord.processedBy}</p>
+                <p>Processed by: Haque</p>
                 <p className="mt-1">Thank you!</p>
               </div>
             </div>
