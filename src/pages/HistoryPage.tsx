@@ -331,7 +331,7 @@ useEffect(() => {
               </table>
 
               <div className="mt-12 pt-8 border-t border-gray-100 text-center text-sm text-gray-400">
-                // <p>Processed by: {selectedRecord.processedBy}</p>
+                {/* <p>Processed by: {selectedRecord.processedBy}</p> */}
                 <p>Processed by: Haque</p>
                 <p className="mt-1">Thank you!</p>
               </div>
