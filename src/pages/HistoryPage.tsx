@@ -1,11 +1,11 @@
 import React, { useEffect, useState, useRef } from 'react';
-import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { format } from 'date-fns';
 import { Search, Download, Eye, ChevronDown, ChevronUp, Printer } from 'lucide-react';
 import { useReactToPrint } from 'react-to-print';
 import { motion, AnimatePresence } from 'motion/react';
 import toast from 'react-hot-toast';
+import { toPng } from 'html-to-image';
 import api from '../api/axiosConfig';
 
 interface BillRecord {
@@ -25,6 +25,7 @@ export default function HistoryPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRecord, setSelectedRecord] = useState<BillRecord | null>(null);
   const printRef = useRef<HTMLDivElement>(null);
+  const [downloadPending, setDownloadPending] = useState(false);
 
   useEffect(() => {
     const fetchRecords = async () => {
@@ -45,6 +46,72 @@ export default function HistoryPage() {
     contentRef: printRef,
     documentTitle: `Rent_Bill_${selectedRecord?.month}_${selectedRecord?.year}`,
   });
+  
+  const handleDownload = (record: BillRecord, floor: any) => {
+    setSelectedRecord({
+      ...record,
+      floorData: [floor],
+    });
+  
+    setDownloadPending(true);
+  };
+  
+useEffect(() => {
+  if (!downloadPending || !selectedRecord) return;
+
+  let cancelled = false;
+
+  const generatePng = async () => {
+    try {
+      // Wait until React has rendered the selected floor's invoice.
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => resolve());
+      });
+
+      const invoiceElement = printRef.current;
+
+      if (!invoiceElement) {
+        throw new Error('Invoice element not found');
+      }
+
+      const dataUrl = await toPng(invoiceElement, {
+        cacheBust: true,
+        pixelRatio: 2,
+        backgroundColor: '#ffffff',
+      });
+
+      if (cancelled) return;
+
+      const floor = selectedRecord.floorData[0];
+
+      const safeFloorName = floor.floor.replace(/[^a-z0-9]/gi, '_');
+
+      const link = document.createElement('a');
+
+      link.download = `KolaholRents_${safeFloorName}_${selectedRecord.month}_${selectedRecord.year}.png`;
+      link.href = dataUrl;
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast.success('Bill downloaded successfully!');
+    } catch (error) {
+      console.error('PNG Download Error:', error);
+      toast.error('Failed to download bill. Please try again.');
+    } finally {
+      if (!cancelled) {
+        setDownloadPending(false);
+      }
+    }
+  };
+
+  generatePng();
+
+  return () => {
+    cancelled = true;
+  };
+}, [downloadPending, selectedRecord]);
 
   const filteredRecords = records.filter(r => 
     r.month.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -117,15 +184,30 @@ export default function HistoryPage() {
                                 <div key={floor.floor} className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
                                   <div className="flex justify-between items-start mb-2">
                                     <h4 className="font-bold text-gray-900">{floor.floor}</h4>
-                                    <button
-                                      onClick={() => {
-                                        setSelectedRecord({ ...record, floorData: [floor] });
-                                        setTimeout(() => handlePrint(), 100);
-                                      }}
-                                      className="text-gray-400 hover:text-blue-600"
-                                    >
-                                      <Printer className="w-4 h-4" />
-                                    </button>
+                                  
+                                    <div className="flex items-center gap-3">
+                                      {/* Download PNG */}
+                                      <button
+                                        onClick={() => handleDownload(record, floor)}
+                                        disabled={downloadPending}
+                                        title="Download bill as PNG"
+                                        className="text-gray-400 hover:text-green-600 disabled:opacity-50 transition-colors"
+                                      >
+                                        <Download className="w-4 h-4" />
+                                      </button>
+                                  
+                                      {/* Print Bill */}
+                                      <button
+                                        onClick={() => {
+                                          setSelectedRecord({ ...record, floorData: [floor] });
+                                          setTimeout(() => handlePrint(), 100);
+                                        }}
+                                        title="Print bill"
+                                        className="text-gray-400 hover:text-blue-600 transition-colors"
+                                      >
+                                        <Printer className="w-4 h-4" />
+                                      </button>
+                                    </div>
                                   </div>
                                   <div className="space-y-1 text-sm text-gray-600">
                                     <div className="flex justify-between"><span>Rent:</span> <span>{floor.rent}</span></div>
@@ -152,8 +234,16 @@ export default function HistoryPage() {
         </div>
       </div>
 
-      {/* Hidden Print Component */}
-      <div className="hidden">
+      {/* Print Component */}
+            <div style={{
+                position: 'fixed',
+                left: '-10000px',
+                top: 0,
+                width: '700px',
+                backgroundColor: '#ffffff',
+                zIndex: -1,
+              }}
+            >
         <div ref={printRef} className="p-8 max-w-2xl mx-auto">
           {selectedRecord && selectedRecord.floorData[0] && (
             <div className="border-2 border-gray-200 p-8 rounded-lg">
@@ -224,7 +314,7 @@ export default function HistoryPage() {
 
               <div className="mt-12 pt-8 border-t border-gray-100 text-center text-sm text-gray-400">
                 <p>Processed by: {selectedRecord.processedBy}</p>
-                <p className="mt-1">Thank you for your payment!</p>
+                <p className="mt-1">Thank you!</p>
               </div>
             </div>
           )}
