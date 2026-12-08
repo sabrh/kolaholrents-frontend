@@ -266,8 +266,8 @@ useEffect(() => {
           {selectedRecord && selectedRecord.floorData[0] && (
             <div className="border-2 border-gray-200 p-8 rounded-lg">
               <div className="text-center mb-8">
-                <h1 className="text-3xl font-bold text-gray-900">KolaholRents</h1>
-                <p className="text-gray-500">Monthly Rent Invoice</p>
+                <h1 className="text-3xl font-bold text-gray-900">Kolahol Rent Details</h1>
+                <p className="text-gray-500">Monthly Bill Invoice</p>
                 <div className="mt-4 inline-block px-4 py-1 bg-blue-50 text-blue-700 rounded-full font-bold">
                   {selectedRecord.month} {selectedRecord.year}
                 </div>
